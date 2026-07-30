@@ -12,6 +12,9 @@ services:
     env_file:
       - .env
 
+    environment:
+      - DATABASE_URL=postgresql://guardrail:HARISHr%402006@postgres:5432/guardrail
+
     depends_on:
       - postgres
 
@@ -25,7 +28,7 @@ services:
 
       POSTGRES_USER: guardrail
 
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: HARISHr@2006
 
       POSTGRES_DB: guardrail
 

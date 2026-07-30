@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from app.services.policy_service import PolicyService
 from app.engine.policy_engine import PolicyEngine
-
+from app.database.database import engine
+from app.database.models import Base
 from app.api.routes import router
 
 
@@ -13,6 +14,8 @@ app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
 )
+
+Base.metadata.create_all(bind=engine)
 
 policy_service = PolicyService()
 engine = PolicyEngine(policy_service)
