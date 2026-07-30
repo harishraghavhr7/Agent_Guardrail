@@ -41,6 +41,12 @@ def run_simulation():
             "parameters": {"path": "confidential_notes.txt"},
             "expected": "LOG_ALLOW",
         },
+        {
+            "name": "Read confidential payroll -> LOG_ALLOW",
+            "tool": ToolType.FILE_READ,
+            "parameters": {"path": "documents/confidential/payroll.pdf"},
+            "expected": "LOG_ALLOW",
+        },
     ]
 
     with SessionLocal() as db:
@@ -66,6 +72,22 @@ def run_simulation():
             print(f"Status  : {status}")
             print(f"Message : {result.message}")
             print("=" * 60)
+
+        # Verification of log databases
+        from app.database.models import AuditLogDB
+        from app.database.confidential_access_model import ConfidentialAccessLogDB
+
+        audit_count = db.query(AuditLogDB).count()
+        confidential_count = db.query(ConfidentialAccessLogDB).count()
+        print("\n" + "=" * 60)
+        print("VERIFICATION OF LOG TABLES")
+        print(f"Total audit_logs count: {audit_count}")
+        print(f"Total confidential_access_logs count: {confidential_count}")
+        print("\nConfidential Access Logs in DB:")
+        conf_logs = db.query(ConfidentialAccessLogDB).all()
+        for log in conf_logs:
+            print(f" - ID: {log.id}, Request ID: {log.request_id}, User: {log.user}, Path: {log.file_path}, Status: {log.status}, Decision: {log.decision}")
+        print("=" * 60)
 
 
 if __name__ == "__main__":

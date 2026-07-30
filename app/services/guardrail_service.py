@@ -57,8 +57,10 @@ class GuardrailService:
                 tool_call=tool_call,
             )
 
-        return self.dispatcher.dispatch(
+        dispatch_response = self.dispatcher.dispatch(
+            db=db,
             tool_call=tool_call,
             decision=decision_result.decision.value,
             matched_rules=decision_result.matched_rules,
         )
+        return dispatch_response

@@ -1,16 +1,39 @@
+from sqlalchemy.orm import Session
+
 from app.models import DispatchResponse, ToolCall
 from app.models.enums import Decision
 from app.models.tool_result import ToolResult
-from app.tools import DatabaseTool, EmailTool, FilesystemTool
+
+from app.tools import (
+    DatabaseTool,
+    EmailTool,
+    FilesystemTool,
+)
+
+from app.services.confidential_access_service import (
+    ConfidentialAccessService,
+)
+
+from app.utils.confidential_checker import ConfidentialChecker
 
 
 class ToolDispatcher:
+
     def __init__(self):
         self.database_tool = DatabaseTool()
         self.email_tool = EmailTool()
         self.filesystem_tool = FilesystemTool()
 
-    def dispatch(self, tool_call: ToolCall, decision: str, matched_rules: list[str] | None = None) -> DispatchResponse:
+        self.confidential_service = ConfidentialAccessService()
+
+    def dispatch(
+        self,
+        db: Session,
+        tool_call: ToolCall,
+        decision: str,
+        matched_rules: list[str] | None = None,
+    ) -> DispatchResponse:
+
         matched_rules = matched_rules or []
 
         if decision == Decision.BLOCK.value:
@@ -39,7 +62,7 @@ class ToolDispatcher:
                 metadata={"reason": "hitl_pause"},
             )
 
-        result = self._execute_tool(tool_call)
+        result = self._execute_tool(db, tool_call, decision)
 
         return DispatchResponse(
             request_id=tool_call.request_id,
@@ -53,30 +76,80 @@ class ToolDispatcher:
             metadata={"reason": "tool_executed"},
         )
 
-    def _execute_tool(self, tool_call: ToolCall) -> ToolResult:
+    def _execute_tool(
+        self,
+        db: Session,
+        tool_call: ToolCall,
+        decision: str,
+    ) -> ToolResult:
+
         tool_name = tool_call.tool.value
         params = tool_call.parameters
 
+        # -------------------------
+        # Database Delete
+        # -------------------------
         if tool_name == "database.delete":
             table = params.get("table", "unknown")
             records = int(params.get("records", 0))
-            return self.database_tool.delete(table=table, records=records)
 
+            return self.database_tool.delete(
+                table=table,
+                records=records,
+            )
+
+        # -------------------------
+        # Database Read
+        # -------------------------
         if tool_name == "database.read":
             table = params.get("table", "unknown")
             limit = int(params.get("limit", 10))
-            return self.database_tool.read(table=table, limit=limit)
 
+            return self.database_tool.read(
+                table=table,
+                limit=limit,
+            )
+
+        # -------------------------
+        # Email
+        # -------------------------
         if tool_name == "email.send":
             to = params.get("to", "")
             subject = params.get("subject", "")
             body = params.get("body", "")
-            return self.email_tool.send(to=to, subject=subject, body=body)
 
+            return self.email_tool.send(
+                to=to,
+                subject=subject,
+                body=body,
+            )
+
+        # -------------------------
+        # Filesystem Read
+        # -------------------------
         if tool_name == "filesystem.read":
-            path = params.get("path", "")
-            return self.filesystem_tool.read(path=path)
 
+            path = params.get("path", "")
+
+            result = self.filesystem_tool.read(path=path)
+
+            if ConfidentialChecker.is_confidential(path):
+
+                self.confidential_service.log_access(
+                    db=db,
+                    request_id=tool_call.request_id,
+                    user=tool_call.user,
+                    tool=tool_call.tool.value,
+                    file_path=path,
+                    decision=decision,
+                    status="SUCCESS" if result.success else "FAILED",
+                )
+
+            return result
+
+        # -------------------------
+        # Unsupported Tool
+        # -------------------------
         return ToolResult(
             tool=tool_name,
             success=False,
