@@ -50,7 +50,9 @@ class GuardrailService:
         # NEW HITL LOGIC
         # -------------------------------
 
-        if decision_result.decision == Decision.HITL:
+        # Convert decision enum to string for robust comparison matching
+        decision_str = getattr(decision_result.decision, "value", decision_result.decision)
+        if decision_str == "HITL":
 
             self.hitl_service.create_request(
                 db=db,

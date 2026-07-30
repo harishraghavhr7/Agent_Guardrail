@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from app.database.database import Base, get_db
 from app.database.models import AuditLogDB
 from app.database.confidential_access_model import ConfidentialAccessLogDB
+from app.database.hitl_model import HITLRequestDB
 from app.main import app
 
 from sqlalchemy.pool import StaticPool

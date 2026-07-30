@@ -37,29 +37,33 @@ class ToolDispatcher:
         matched_rules = matched_rules or []
 
         if decision == Decision.BLOCK.value:
+            msg = "[DRY RUN] Blocked by policy. Tool execution would be skipped." if tool_call.dry_run else "Blocked by policy. Tool execution skipped."
+            meta = {"reason": "policy_block", "dry_run": True} if tool_call.dry_run else {"reason": "policy_block"}
             return DispatchResponse(
                 request_id=tool_call.request_id,
                 tool=tool_call.tool.value,
                 decision=decision,
                 executed=False,
                 success=False,
-                message="Blocked by policy. Tool execution skipped.",
+                message=msg,
                 matched_rules=matched_rules,
                 result=None,
-                metadata={"reason": "policy_block"},
+                metadata=meta,
             )
 
         if decision == Decision.HITL.value:
+            msg = "[DRY RUN] Paused for human approval. Tool execution would be skipped." if tool_call.dry_run else "Paused for human approval. Tool execution skipped."
+            meta = {"reason": "hitl_pause", "dry_run": True} if tool_call.dry_run else {"reason": "hitl_pause"}
             return DispatchResponse(
                 request_id=tool_call.request_id,
                 tool=tool_call.tool.value,
                 decision=decision,
                 executed=False,
                 success=False,
-                message="Paused for human approval. Tool execution skipped.",
+                message=msg,
                 matched_rules=matched_rules,
                 result=None,
-                metadata={"reason": "hitl_pause"},
+                metadata=meta,
             )
 
         result = self._execute_tool(db, tool_call, decision)
@@ -68,12 +72,12 @@ class ToolDispatcher:
             request_id=tool_call.request_id,
             tool=tool_call.tool.value,
             decision=decision,
-            executed=True,
+            executed=not tool_call.dry_run,
             success=result.success,
             message=result.message,
             matched_rules=matched_rules,
             result=result,
-            metadata={"reason": "tool_executed"},
+            metadata={"reason": "dry_run_simulation", "dry_run": True} if tool_call.dry_run else {"reason": "tool_executed"},
         )
 
     def _execute_tool(
@@ -85,6 +89,58 @@ class ToolDispatcher:
 
         tool_name = tool_call.tool.value
         params = tool_call.parameters
+
+        if tool_call.dry_run:
+            if tool_name == "filesystem.read":
+                path = params.get("path", "")
+                if ConfidentialChecker.is_confidential(path):
+                    self.confidential_service.log_access(
+                        db=db,
+                        request_id=tool_call.request_id,
+                        user=tool_call.user,
+                        tool=tool_call.tool.value,
+                        file_path=path,
+                        decision=decision,
+                        status="DRY_RUN",
+                    )
+                return ToolResult(
+                    tool=tool_name,
+                    success=True,
+                    message=f"[DRY RUN] Action '{tool_name}' would read file: {path}",
+                    data={"path": path},
+                )
+            elif tool_name == "database.delete":
+                table = params.get("table", "unknown")
+                records = int(params.get("records", 0))
+                return ToolResult(
+                    tool=tool_name,
+                    success=True,
+                    message=f"[DRY RUN] Action '{tool_name}' would delete {records} records from table '{table}'.",
+                    data={"table": table, "records": records},
+                )
+            elif tool_name == "database.read":
+                table = params.get("table", "unknown")
+                limit = int(params.get("limit", 10))
+                return ToolResult(
+                    tool=tool_name,
+                    success=True,
+                    message=f"[DRY RUN] Action '{tool_name}' would read from table '{table}' with limit {limit}.",
+                    data={"table": table, "limit": limit},
+                )
+            elif tool_name == "email.send":
+                to = params.get("to", "")
+                return ToolResult(
+                    tool=tool_name,
+                    success=True,
+                    message=f"[DRY RUN] Action '{tool_name}' would send email to '{to}'.",
+                    data={"to": to},
+                )
+            return ToolResult(
+                tool=tool_name,
+                success=True,
+                message=f"[DRY RUN] Action '{tool_name}' would execute.",
+                data={},
+            )
 
         # -------------------------
         # Database Delete

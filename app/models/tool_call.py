@@ -18,3 +18,5 @@ class ToolCall(BaseModel):
     request_id: str
 
     timestamp: str
+
+    dry_run: bool = False

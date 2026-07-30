@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action Guardrail Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <span class="shield-icon">🛡️</span>
+                <h1>Action Guardrail</h1>
+            </div>
+            <div class="system-status">
+                <span class="pulse-indicator"></span>
+                <span>System Online</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="grid-layout">
+            <!-- Left: Playground Form -->
+            <section class="card glass-card playground-section">
+                <h2>Playground Console</h2>
+                <p class="subtitle">Mock an agent tool call to evaluate policy decisions in real-time.</p>
+                
+                <form id="evaluation-form">
+                    <div class="form-group">
+                        <label>Select Tool Action</label>
+                        <div class="custom-select" id="tool-dropdown">
+                            <div class="select-trigger" id="tool-trigger">
+                                <span id="selected-tool-label">Database Delete (database.delete)</span>
+                                <span class="arrow-icon">▼</span>
+                            </div>
+                            <div class="select-options hidden" id="tool-options">
+                                <div class="option selected" data-value="database.delete">Database Delete (database.delete)</div>
+                                <div class="option" data-value="email.send">Send Email (email.send)</div>
+                                <div class="option" data-value="filesystem.read">Read File (filesystem.read)</div>
+                            </div>
+                            <input type="hidden" id="tool-select" name="tool" value="database.delete">
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Parameters Container -->
+                    <div id="parameters-container">
+                        <!-- Default: Database Delete Fields -->
+                        <div class="dynamic-fields" id-fields="database.delete">
+                            <div class="form-group">
+                                <label for="db-table">Target Table</label>
+                                <input type="text" id="db-table" value="employees" placeholder="e.g. users, employees">
+                            </div>
+                            <div class="form-group">
+                                <label for="db-records">Records to Delete</label>
+                                <input type="number" id="db-records" value="500" min="1">
+                            </div>
+                        </div>
+
+                        <!-- Email Fields -->
+                        <div class="dynamic-fields hidden" id-fields="email.send">
+                            <div class="form-group">
+                                <label for="email-to">Recipient (To)</label>
+                                <input type="text" id="email-to" value="external_client@gmail.com" placeholder="e.g. user@company.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="email-subject">Subject</label>
+                                <input type="text" id="email-subject" value="Confidential Reports" placeholder="Subject">
+                            </div>
+                        </div>
+
+                        <!-- Filesystem Fields -->
+                        <div class="dynamic-fields hidden" id-fields="filesystem.read">
+                            <div class="form-group">
+                                <label for="file-path">File Path</label>
+                                <input type="text" id="file-path" value="documents/confidential/payroll.pdf" placeholder="e.g. src/utils.py">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="request-reason">Justification / Reason</label>
+                        <input type="text" id="request-reason" value="Requesting deletion of employee data due to user account termination request" placeholder="e.g. User requested deletion">
+                    </div>
+
+                    <div class="form-group-row">
+                        <div class="checkbox-container">
+                            <input type="checkbox" id="dry-run-check">
+                            <label for="dry-run-check">Enable Dry Run Mode (Simulated Execution)</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Dispatch Evaluation</button>
+                </form>
+            </section>
+
+            <!-- Right: Live Result Display -->
+            <section class="card glass-card result-section">
+                <h2>Decision Board</h2>
+                <p class="subtitle">Evaluator decision outcome, policy results, and dispatch response.</p>
+                
+                <div class="decision-container">
+                    <!-- Default State -->
+                    <div id="decision-empty" class="decision-state">
+                        <div class="pulse-ring"></div>
+                        <p class="pulse-text">Awaiting Tool Call...</p>
+                    </div>
+
+                    <!-- Result State (Hydrated by JS) -->
+                    <div id="decision-result-card" class="decision-state hidden">
+                        <div class="decision-badge" id="res-badge">ALLOW</div>
+                        <div class="decision-details">
+                            <div class="detail-row">
+                                <span class="label">Request ID:</span>
+                                <span class="value" id="res-req-id">req-xyz123</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Tool Called:</span>
+                                <span class="value" id="res-tool">database.delete</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Executed:</span>
+                                <span class="value" id="res-executed">True</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Matched Rules:</span>
+                                <span class="value highlight-text" id="res-rules">None</span>
+                            </div>
+                            <div class="detail-row reason-row">
+                                <span class="label">Message:</span>
+                                <span class="value message-text" id="res-message">Successfully deleted database records.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Log Tables Section -->
+        <section class="card glass-card logs-section">
+            <div class="logs-header">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="audit-logs-tab">🛡️ General Audit Logs</button>
+                    <button class="tab-btn" data-tab="confidential-logs-tab">🔒 Confidential Access Logs</button>
+                    <button class="tab-btn" data-tab="hitl-logs-tab">⏳ HITL Queue Logs</button>
+                </div>
+                <button class="btn btn-secondary btn-icon" id="refresh-logs-btn">🔄 Refresh Data</button>
+            </div>
+
+            <!-- Tab 1: General Audit Logs -->
+            <div class="tab-content" id="audit-logs-tab">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Request ID</th>
+                                <th>User</th>
+                                <th>Tool Action</th>
+                                <th>Decision</th>
+                                <th>Rules</th>
+                                <th>Execution (ms)</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-logs-tbody">
+                            <!-- Hydrated by JS -->
+                            <tr><td colspan="8" class="text-center">Loading logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Confidential Access Logs -->
+            <div class="tab-content hidden" id="confidential-logs-tab">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Request ID</th>
+                                <th>User</th>
+                                <th>File Path</th>
+                                <th>Decision</th>
+                                <th>Access Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="confidential-logs-tbody">
+                            <!-- Hydrated by JS -->
+                            <tr><td colspan="6" class="text-center">Loading logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 3: HITL Queue Logs -->
+            <div class="tab-content hidden" id="hitl-logs-tab">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Created At</th>
+                                <th>Request ID</th>
+                                <th>User</th>
+                                <th>Tool Action</th>
+                                <th>Status</th>
+                                <th>Payload Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hitl-logs-tbody">
+                            <!-- Hydrated by JS -->
+                            <tr><td colspan="6" class="text-center">Loading logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -3,6 +3,9 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.database.hitl_model import HITLRequestDB
+from app.core.logger import get_logger
+
+logger = get_logger("app.database.hitl_repository")
 
 
 class HITLRepository:
@@ -24,11 +27,15 @@ class HITLRepository:
             status="PENDING",
         )
 
-        db.add(request)
-        db.commit()
-        db.refresh(request)
-
-        return request
+        try:
+            db.add(request)
+            db.commit()
+            db.refresh(request)
+            return request
+        except Exception as e:
+            db.rollback()
+            logger.error(f"Failed to create HITL request in database: {str(e)}")
+            raise e
 
     def get_all(self, db: Session):
         return db.query(HITLRequestDB).all()

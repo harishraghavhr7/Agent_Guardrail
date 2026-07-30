@@ -5,6 +5,7 @@ from sqlalchemy import Float
 
 from app.database.database import Base
 from app.database.confidential_access_model import ConfidentialAccessLogDB
+from app.database.hitl_model import HITLRequestDB
 
 
 class AuditLogDB(Base):
