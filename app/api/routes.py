@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from app.sdk.guardrail_sdk import GuardrailException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -28,7 +28,11 @@ hitl_service = HITLService()
 
 
 @router.get("/")
-def home():
+def home(request: Request):
+    accept = request.headers.get("accept", "")
+    if "text/html" in accept:
+        from fastapi.responses import FileResponse
+        return FileResponse("static/index.html")
     return {"service": "Action Guardrail", "status": "running"}
 
 
