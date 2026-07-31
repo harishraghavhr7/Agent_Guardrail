@@ -111,6 +111,20 @@ document.addEventListener("DOMContentLoaded", () => {
             if (auditRes.ok) {
                 const auditLogs = await auditRes.json();
                 renderAuditLogs(auditLogs);
+
+                // Update Decision Board with latest audit log if present
+                if (auditLogs && auditLogs.length > 0) {
+                    auditLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                    const latest = auditLogs[0];
+                    displayEvaluationResult({
+                        request_id: latest.request_id,
+                        tool: latest.tool,
+                        executed: latest.executed,
+                        matched_rules: latest.matched_rule ? [latest.matched_rule] : [],
+                        message: latest.reason || "Evaluated by Action Guardrail",
+                        decision: latest.decision
+                    });
+                }
             }
 
             // Fetch Confidential Access Logs
@@ -342,6 +356,147 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Refresh button click
     refreshLogsBtn.addEventListener("click", fetchLogs);
+
+    // ----------------------------------------------------
+    // Agent Chatbot Playground Logic
+    // ----------------------------------------------------
+    const agentChatMessages = document.getElementById("agent-chat-messages");
+    const agentMessageInput = document.getElementById("agent-message-input");
+    const sendAgentMsgBtn = document.getElementById("send-agent-msg-btn");
+    const examplePromptLinks = document.querySelectorAll(".example-prompt-link");
+
+    // Persisted chatbot conversational memory
+    let chatHistory = [];
+
+    // Helper to inject bubble into chat window
+    function appendChatBubble(role, text) {
+        const bubble = document.createElement("div");
+        bubble.className = `chat-bubble ${role}-bubble`;
+        
+        const header = document.createElement("div");
+        header.className = "bubble-header";
+        header.innerText = role === "user" ? "👤 You" : "🤖 Agent";
+        
+        const body = document.createElement("div");
+        body.className = "bubble-body";
+        body.innerText = text;
+        
+        bubble.appendChild(header);
+        bubble.appendChild(body);
+        agentChatMessages.appendChild(bubble);
+        
+        // Auto scroll to bottom
+        agentChatMessages.scrollTop = agentChatMessages.scrollHeight;
+    }
+
+    // Helper to show typing spinner
+    function showTypingIndicator() {
+        const typingBubble = document.createElement("div");
+        typingBubble.className = "chat-bubble typing-bubble";
+        typingBubble.id = "agent-typing-indicator";
+        
+        const spinner = document.createElement("div");
+        spinner.className = "chat-spinner";
+        
+        const text = document.createElement("span");
+        text.innerText = "Agent is reasoning...";
+        
+        typingBubble.appendChild(spinner);
+        typingBubble.appendChild(text);
+        agentChatMessages.appendChild(typingBubble);
+        
+        agentChatMessages.scrollTop = agentChatMessages.scrollHeight;
+    }
+
+    // Helper to hide typing spinner
+    function hideTypingIndicator() {
+        const indicator = document.getElementById("agent-typing-indicator");
+        if (indicator) {
+            indicator.remove();
+        }
+    }
+
+    // Click to copy and instantly run example prompts
+    examplePromptLinks.forEach(link => {
+        link.addEventListener("click", (e) => {
+            e.preventDefault();
+            const text = link.innerText;
+            agentMessageInput.value = "";
+            submitMessage(text);
+        });
+    });
+
+    // Send on button click
+    sendAgentMsgBtn.addEventListener("click", () => {
+        const text = agentMessageInput.value.trim();
+        if (text) {
+            agentMessageInput.value = "";
+            submitMessage(text);
+        }
+    });
+
+    // Send on Enter key press
+    agentMessageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const text = agentMessageInput.value.trim();
+            if (text) {
+                agentMessageInput.value = "";
+                submitMessage(text);
+            }
+        }
+    });
+
+    // Message submit process
+    async function submitMessage(promptText) {
+        // 1. Add user message bubble
+        appendChatBubble("user", promptText);
+        
+        // 2. Add to local conversation memory
+        chatHistory.push({ role: "user", content: promptText });
+        
+        // 3. Disable controls and show loader
+        agentMessageInput.disabled = true;
+        sendAgentMsgBtn.disabled = true;
+        showTypingIndicator();
+
+        try {
+            const res = await fetch("/agent/run", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ history: chatHistory })
+            });
+
+            hideTypingIndicator();
+
+            if (res.ok) {
+                const data = await res.json();
+                const reply = data.output;
+                
+                // 4. Add agent message bubble
+                appendChatBubble("agent", reply);
+                
+                // 5. Add to local conversation memory
+                chatHistory.push({ role: "assistant", content: reply });
+                
+                // Refresh log tables (so they show the new guardrail database hits in other tabs)
+                fetchLogs();
+            } else {
+                const errData = await res.json();
+                const detail = errData.detail || "Server error running agent.";
+                appendChatBubble("agent", `Error: ${detail}`);
+            }
+        } catch (err) {
+            hideTypingIndicator();
+            appendChatBubble("agent", `Connection Error: ${err.message}`);
+        } finally {
+            agentMessageInput.disabled = false;
+            sendAgentMsgBtn.disabled = false;
+            agentMessageInput.focus();
+        }
+    }
 
     // Initial Load
     fetchLogs();

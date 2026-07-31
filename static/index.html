@@ -22,82 +22,44 @@
             </div>
         </header>
 
-        <!-- Main Content -->
+        <!-- Main Content Grid -->
         <main class="grid-layout">
-            <!-- Left: Playground Form -->
-            <section class="card glass-card playground-section">
-                <h2>Playground Console</h2>
-                <p class="subtitle">Mock an agent tool call to evaluate policy decisions in real-time.</p>
+            <!-- Left Card: 🤖 Cognitive AI Agent Chatbot -->
+            <section class="card glass-card agent-section">
+                <div class="section-title-group">
+                    <h2>🤖 Cognitive Agent Playground</h2>
+                    <p class="subtitle">Interact with a live LangChain AI agent powered by Groq (Llama 3). Ask it to perform tasks in natural language.</p>
+                </div>
                 
-                <form id="evaluation-form">
-                    <div class="form-group">
-                        <label>Select Tool Action</label>
-                        <div class="custom-select" id="tool-dropdown">
-                            <div class="select-trigger" id="tool-trigger">
-                                <span id="selected-tool-label">Database Delete (database.delete)</span>
-                                <span class="arrow-icon">▼</span>
-                            </div>
-                            <div class="select-options hidden" id="tool-options">
-                                <div class="option selected" data-value="database.delete">Database Delete (database.delete)</div>
-                                <div class="option" data-value="email.send">Send Email (email.send)</div>
-                                <div class="option" data-value="filesystem.read">Read File (filesystem.read)</div>
-                            </div>
-                            <input type="hidden" id="tool-select" name="tool" value="database.delete">
+                <div class="example-prompts-box">
+                    <strong>Click to run example instructions:</strong>
+                    <ul class="example-prompts-list">
+                        <li><a href="#" class="example-prompt-link">Delete 500 records from the employee database</a></li>
+                        <li><a href="#" class="example-prompt-link">Send an email to external_hacker@gmail.com sharing files</a></li>
+                        <li><a href="#" class="example-prompt-link">Read the contents of the file documents/confidential/payroll.pdf</a></li>
+                        <li><a href="#" class="example-prompt-link">Send a quick hello email to boss@company.com</a></li>
+                    </ul>
+                </div>
+
+                <div class="agent-chat-container">
+                    <div class="agent-chat-messages" id="agent-chat-messages">
+                        <!-- Pre-populated welcome message bubble -->
+                        <div class="chat-bubble agent-bubble">
+                            <div class="bubble-header">🤖 Agent</div>
+                            <div class="bubble-body">Hello! I am your AI agent. Ask me to perform database deletes, send emails, or read files, and you'll see my tool executions and guardrail interceptions in real-time.</div>
                         </div>
                     </div>
 
-                    <!-- Dynamic Parameters Container -->
-                    <div id="parameters-container">
-                        <!-- Default: Database Delete Fields -->
-                        <div class="dynamic-fields" id-fields="database.delete">
-                            <div class="form-group">
-                                <label for="db-table">Target Table</label>
-                                <input type="text" id="db-table" value="employees" placeholder="e.g. users, employees">
-                            </div>
-                            <div class="form-group">
-                                <label for="db-records">Records to Delete</label>
-                                <input type="number" id="db-records" value="500" min="1">
-                            </div>
-                        </div>
-
-                        <!-- Email Fields -->
-                        <div class="dynamic-fields hidden" id-fields="email.send">
-                            <div class="form-group">
-                                <label for="email-to">Recipient (To)</label>
-                                <input type="text" id="email-to" value="external_client@gmail.com" placeholder="e.g. user@company.com">
-                            </div>
-                            <div class="form-group">
-                                <label for="email-subject">Subject</label>
-                                <input type="text" id="email-subject" value="Confidential Reports" placeholder="Subject">
-                            </div>
-                        </div>
-
-                        <!-- Filesystem Fields -->
-                        <div class="dynamic-fields hidden" id-fields="filesystem.read">
-                            <div class="form-group">
-                                <label for="file-path">File Path</label>
-                                <input type="text" id="file-path" value="documents/confidential/payroll.pdf" placeholder="e.g. src/utils.py">
-                            </div>
+                    <div class="chat-input-area">
+                        <div class="agent-input-group">
+                            <input type="text" id="agent-message-input" placeholder="Type a message or click an example prompt above...">
+                            <button class="btn btn-primary" id="send-agent-msg-btn">Send</button>
                         </div>
                     </div>
-
-                    <div class="form-group">
-                        <label for="request-reason">Justification / Reason</label>
-                        <input type="text" id="request-reason" value="Requesting deletion of employee data due to user account termination request" placeholder="e.g. User requested deletion">
-                    </div>
-
-                    <div class="form-group-row">
-                        <div class="checkbox-container">
-                            <input type="checkbox" id="dry-run-check">
-                            <label for="dry-run-check">Enable Dry Run Mode (Simulated Execution)</label>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">Dispatch Evaluation</button>
-                </form>
+                </div>
             </section>
 
-            <!-- Right: Live Result Display -->
+            <!-- Right Card: Live Decision Board -->
             <section class="card glass-card result-section">
                 <h2>Decision Board</h2>
                 <p class="subtitle">Evaluator decision outcome, policy results, and dispatch response.</p>
@@ -139,6 +101,89 @@
             </section>
         </main>
 
+        <!-- Secondary Section: Manual API Testing Console -->
+        <section class="card glass-card manual-console-section">
+            <details>
+                <summary class="console-summary">
+                    <span>🛠️ Manual API Payload Tester (Raw HTTP Evaluation)</span>
+                    <span class="expand-badge">Click to toggle</span>
+                </summary>
+                
+                <form id="evaluation-form" class="manual-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Select Tool Action</label>
+                            <div class="custom-select" id="tool-dropdown">
+                                <div class="select-trigger" id="tool-trigger">
+                                    <span id="selected-tool-label">Database Delete (database.delete)</span>
+                                    <span class="arrow-icon">▼</span>
+                                </div>
+                                <div class="select-options hidden" id="tool-options">
+                                    <div class="option selected" data-value="database.delete">Database Delete (database.delete)</div>
+                                    <div class="option" data-value="email.send">Send Email (email.send)</div>
+                                    <div class="option" data-value="filesystem.read">Read File (filesystem.read)</div>
+                                </div>
+                                <input type="hidden" id="tool-select" name="tool" value="database.delete">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Parameters Container -->
+                        <div id="parameters-container" class="form-group-flex">
+                            <!-- Default: Database Delete Fields -->
+                            <div class="dynamic-fields" id-fields="database.delete">
+                                <div class="form-group">
+                                    <label for="db-table">Target Table</label>
+                                    <input type="text" id="db-table" value="employees" placeholder="e.g. users, employees">
+                                </div>
+                                <div class="form-group">
+                                    <label for="db-records">Records to Delete</label>
+                                    <input type="number" id="db-records" value="500" min="1">
+                                </div>
+                            </div>
+
+                            <!-- Email Fields -->
+                            <div class="dynamic-fields hidden" id-fields="email.send">
+                                <div class="form-group">
+                                    <label for="email-to">Recipient (To)</label>
+                                    <input type="text" id="email-to" value="external_client@gmail.com" placeholder="e.g. user@company.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="email-subject">Subject</label>
+                                    <input type="text" id="email-subject" value="Confidential Reports" placeholder="Subject">
+                                </div>
+                            </div>
+
+                            <!-- Filesystem Fields -->
+                            <div class="dynamic-fields hidden" id-fields="filesystem.read">
+                                <div class="form-group">
+                                    <label for="file-path">File Path</label>
+                                    <input type="text" id="file-path" value="documents/confidential/payroll.pdf" placeholder="e.g. src/utils.py">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-2">
+                            <label for="request-reason">Justification / Reason</label>
+                            <input type="text" id="request-reason" value="Requesting deletion of employee data due to user account termination request" placeholder="e.g. User requested deletion">
+                        </div>
+
+                        <div class="form-group flex-1">
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="dry-run-check">
+                                <label for="dry-run-check">Enable Dry Run Mode</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group btn-group flex-1">
+                            <button type="submit" class="btn btn-primary">Dispatch Evaluation</button>
+                        </div>
+                    </div>
+                </form>
+            </details>
+        </section>
+
         <!-- Log Tables Section -->
         <section class="card glass-card logs-section">
             <div class="logs-header">
@@ -150,7 +195,7 @@
                 <button class="btn btn-secondary btn-icon" id="refresh-logs-btn">🔄 Refresh Data</button>
             </div>
 
-            <!-- Tab 1: General Audit Logs -->
+            <!-- Tab 1: Audit Logs -->
             <div class="tab-content" id="audit-logs-tab">
                 <div class="table-wrapper">
                     <table>
@@ -161,14 +206,13 @@
                                 <th>User</th>
                                 <th>Tool Action</th>
                                 <th>Decision</th>
-                                <th>Rules</th>
-                                <th>Execution (ms)</th>
-                                <th>Reason</th>
+                                <th>Executed</th>
+                                <th>Matched Policy</th>
                             </tr>
                         </thead>
                         <tbody id="audit-logs-tbody">
                             <!-- Hydrated by JS -->
-                            <tr><td colspan="8" class="text-center">Loading logs...</td></tr>
+                            <tr><td colspan="7" class="text-center">Loading logs...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -183,9 +227,9 @@
                                 <th>Timestamp</th>
                                 <th>Request ID</th>
                                 <th>User</th>
-                                <th>File Path</th>
+                                <th>Target File Path</th>
+                                <th>Status</th>
                                 <th>Decision</th>
-                                <th>Access Status</th>
                             </tr>
                         </thead>
                         <tbody id="confidential-logs-tbody">
@@ -202,7 +246,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>Created At</th>
+                                <th>Timestamp</th>
                                 <th>Request ID</th>
                                 <th>User</th>
                                 <th>Tool Action</th>

@@ -235,5 +235,27 @@ def test_get_hitl_requests(client, db):
     assert data[0]["request_id"] in ["req-hitl-1", "req-hitl-2"]
 
 
+def test_run_agent_prompt_mocked(client, monkeypatch):
+    # Set dummy GROQ_API_KEY to satisfy route checks
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_dummy_key_12345")
+    
+    from unittest.mock import patch, MagicMock
+    from langchain_core.messages import AIMessage
+    
+    with patch("langchain.agents.create_agent") as mock_create_agent:
+        mock_agent = MagicMock()
+        mock_agent.invoke.return_value = {
+            "messages": [
+                AIMessage(content="Mocked agent response stating that deletion of 500 records was blocked by Action Guardrail.")
+            ]
+        }
+        mock_create_agent.return_value = mock_agent
+        
+        response = client.post("/agent/run", json={"history": [{"role": "user", "content": "Delete 500 records"}]})
+        assert response.status_code == 200
+        assert "Mocked agent response" in response.json()["output"]
+
+
+
 
 

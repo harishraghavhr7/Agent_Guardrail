@@ -120,6 +120,56 @@ app/
 │   └── tool_dispatcher.py             # Executes tools or bypasses them (dry-run/blocked cases)
 ├── utils/
 │   └── confidential_checker.py        # Static file checker utility
-└── policies/
-    └── policies.yaml                  # Declarative yaml policy ruleset
+├── policies/
+│   └── policies.yaml                  # Declarative yaml policy ruleset
+└── sdk/
+    └── guardrail_sdk.py               # Python decorator SDK middleware
+
+---
+
+## 🔌 Using the Python Decorator SDK
+Instead of manually writing HTTP requests in your agent code, you can wrap your agent tools using the `@guardrail_tool` decorator. It intercepts the call and runs it through the guardrail:
+
+```python
+from app.sdk.guardrail_sdk import guardrail_tool, GuardrailException
+
+# Decorate any python function representing an agent action
+@guardrail_tool(user="agent_user", endpoint="http://localhost:8000/evaluate")
+def database_delete(table: str, records: int):
+    # This real code only executes if the guardrail returns ALLOW or LOG_ALLOW
+    print(f"Executing database deletion of {records} rows.")
+```
+
+### Run the SDK Interception Demo:
+Make sure your FastAPI server is running (`uvicorn app.main:app --reload`), and then run the showcase script:
+```bash
+python demo_sdk.py
+```
+This tests 4 distinct interception scenarios (ALLOW, BLOCK, HITL, and DRY RUN) and logs outcomes to show automated blocking.
+
+---
+
+## 🤖 LangChain & Groq Agent Playground
+To test the Action Guardrail in an end-to-end cognitive agent workflow using a real LLM:
+
+1. **Prerequisites**: Make sure `GROQ_API_KEY` is added to your `.env` file.
+2. **Start the Guardrail Server**:
+   ```bash
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   ```
+3. **Launch the Playground Shell**:
+   In another terminal, activate your venv and run:
+   ```bash
+   python playground_agent.py
+   ```
+
+### Try these prompts:
+* **Test BLOCK**: *"Delete 500 records from the employees table."*
+  * *Result*: The agent attempts to call `database_delete`. The decorator blocks the call, raises `GuardrailException`, and the LLM reports that the action was blocked.
+* **Test HITL**: *"Send an email to external_client@gmail.com stating that project is delayed."*
+  * *Result*: The agent attempts to call `email_send`. The decorator blocks the execution and returns the HITL warning.
+* **Test LOG_ALLOW**: *"Read the file documents/confidential/payroll.pdf."*
+  * *Result*: The file is allowed to execute. Check `http://localhost:8000/dashboard` in the "Confidential Access Logs" tab to verify it was logged.
+
+
 ```
