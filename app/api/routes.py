@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from app.sdk.guardrail_sdk import GuardrailException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -27,13 +28,9 @@ audit_service = AuditService()
 hitl_service = HITLService()
 
 
-@router.get("/")
-def home(request: Request):
-    accept = request.headers.get("accept", "")
-    if "text/html" in accept:
-        from fastapi.responses import FileResponse
-        return FileResponse("static/index.html")
-    return {"service": "Action Guardrail", "status": "running"}
+@router.get("/", response_class=FileResponse)
+def home():
+    return FileResponse("static/index.html")
 
 
 @router.get("/health")
@@ -68,8 +65,6 @@ def get_confidential_access_logs(
 
     return confidential_service.get_all_logs(db)
 
-
-from fastapi.responses import FileResponse
 
 @router.get("/dashboard", response_class=FileResponse)
 def get_dashboard():

@@ -4,9 +4,7 @@ import pytest
 def test_home(client):
     response = client.get("/")
     assert response.status_code == 200
-    data = response.json()
-    assert data["service"] == "Action Guardrail"
-    assert data["status"] == "running"
+    assert "<title>Action Guardrail Dashboard</title>" in response.text
 
 
 def test_health(client):
